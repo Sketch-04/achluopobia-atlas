@@ -15,22 +15,24 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--ink);outli
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-header{padding:22px 0 12px}header p{margin:6px 0 0;color:var(--soft);max-width:68ch}
-.bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.top{height:100vh;height:100dvh;min-height:460px;display:flex;flex-direction:column;padding-bottom:10px}.top>*{flex:none}
+header{padding:14px 0 10px}header h1{font-size:clamp(28px,4vw,40px)}header p{margin:6px 0 0;color:var(--soft);max-width:68ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
 .bar button{padding:0 14px;border-radius:6px;background:var(--panel);color:var(--soft);display:flex;gap:8px;align-items:center;font-weight:700}
 .bar button i{width:12px;height:12px;border-radius:50%;background:var(--c);opacity:.25}
 .bar button[aria-pressed=true]{color:var(--ink);background:#4a232a}.bar button[aria-pressed=true] i{opacity:1}
 .bar span{margin-left:auto;display:flex;gap:8px}
-#box{overflow:auto;height:min(74vh,1000px);background:#10070a;border-radius:8px;overscroll-behavior:contain}
-#map{display:block;margin:auto}
+#box{overflow:auto;flex:1 1 0;min-height:0;background:#10070a;border-radius:8px;display:flex;cursor:grab}#box.drag{cursor:grabbing;user-select:none}
+#map{display:block;margin:auto;flex:none}
 #map text{font-family:"Alegreya Sans",system-ui,sans-serif;font-weight:800;text-anchor:middle;pointer-events:none}
 #map .hit{cursor:pointer}.halo{paint-order:stroke;stroke:#10070a;stroke-width:2.4px;stroke-linejoin:round}
-#info{position:sticky;bottom:0;background:var(--ink);color:#2a1014;padding:12px 16px;border-radius:8px;margin-top:10px;min-height:76px}
+#info{background:var(--ink);color:#2a1014;padding:12px 16px;border-radius:8px;margin-top:10px;min-height:76px}
 #info b{font-size:19px}#info span{display:block}
 .off{display:none}
+@media(max-width:700px){header{padding:8px 0 6px}header p{display:none}.bar{flex-wrap:nowrap;overflow-x:auto;gap:6px}.bar button{flex:none;padding:0 11px}.bar span{flex:none;order:-1;margin:0;gap:6px}#info{padding:8px 12px;font-size:16px}}
 </style>
-<div class="w"><header><h1>Achluophobia field map</h1>
-<p>Drawn from the live Studio map on December 26. Tap anything for its name and Studio position. Tap a waypoint to see where she walks next.</p></header>
+<div class="w top"><header><h1>Achluophobia field map</h1>
+<p>Drawn from the live Studio map on December 26. Tap anything for its name and Studio position. Use + to zoom in, then drag to move around.</p></header>
 <div class="bar" id="bar"></div>
 <div id="box"><svg id="map" viewBox="-480 -392 596 698" role="img" aria-label="Top-down map of the maze with safe rooms, waypoints, orbs and landmarks"></svg></div>
 <div id="info" aria-live="polite"></div></div>
@@ -142,7 +144,7 @@ const show=(t,i,scroll)=>{let n,d,x,z;$('leg').setAttribute('d','');
  if(t==='land'){let l=LAND[i];[n,x,z,d]=l}
  const b=document.createElement('b');b.textContent=n;const e=document.createElement('span');e.textContent=d+' '+pos(x,z)+'.';$('info').replaceChildren(b,e);
  const g=$('ring');g.classList.remove('off');g.setAttribute('cx',x);g.setAttribute('cy',z);g.setAttribute('r',t==='safe'?SAFE[i][2]*.78:t==='land'&&i<4?26:10);
- if(scroll){const B=$('box'),k=$('map').clientWidth/596;B.scrollTo((x+480)*k-B.clientWidth/2,(z+392)*k-B.clientHeight/2);if(B.getBoundingClientRect().top<-80||B.getBoundingClientRect().top>200)B.scrollIntoView({block:'start'})}};
+ if(scroll){const B=$('box');if($('map').clientWidth<1100){zoom*=1100/$('map').clientWidth;size()}const k=$('map').clientWidth/596;B.scrollTo((x+480)*k-B.clientWidth/2,(z+392)*k-B.clientHeight/2);window.scrollTo(0,0)}};
 $('map').addEventListener('click',e=>{const h=e.target.closest('.hit');if(h)show(h.dataset.t,+h.dataset.i)});
 document.querySelector('.lists').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)show(b.dataset.t,+b.dataset.i,1)});
 const row=(t,i,n,x,z,ic)=>`<button data-t="${t}" data-i="${i}">${ic||''}${n}<em>${x}, ${z}</em></button>`;
@@ -153,12 +155,16 @@ const cyc={};$('lprop').addEventListener('click',e=>{const b=e.target.closest('[
 $('lwp').innerHTML=WP.map((w,i)=>`<button data-t="wp" data-i="${i}" aria-label="Waypoint ${i+1}">${i+1}</button>`).join('');
 $('lap').textContent=`One full lap is ${LEN.toLocaleString('en-US')} studs, about ${Math.round(LEN/9/60)} minutes at patrol speed 9.`;
 const layers=[['wp','Waypoints','#efe6ff',1],['route','Full route','var(--path)',0],['orb','Orbs','#ff5a5f',1],['prop','Dead-end props','#e8d6c3',1],['land','Names','#fff',1]];
-$('bar').innerHTML=layers.map(([i,n,c,on])=>`<button id="b-${i}" data-l="${i}" aria-pressed="${!!on}" style="--c:${c}"><i></i>${n}</button>`).join('')+'<span><button id="zo" aria-label="Zoom out">−</button><button id="zi" aria-label="Zoom in">+</button></span>';
+$('bar').innerHTML=layers.map(([i,n,c,on])=>`<button id="b-${i}" data-l="${i}" aria-pressed="${!!on}" style="--c:${c}"><i></i>${n}</button>`).join('')+'<span><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="zf">Whole map</button><button id="find">Find a place</button></span>';
 layers.forEach(([i,,,on])=>$(i).classList.toggle('off',!on));
-let zoom=1;const size=()=>{const B=$('box'),old=$('map').clientWidth||1,cx=(B.scrollLeft+B.clientWidth/2)/old,h=$('map').clientHeight||1,cy=(B.scrollTop+B.clientHeight/2)/h,w=Math.max(Math.min(B.clientWidth,B.clientHeight*596/698),820)*zoom;$('map').style.width=w+'px';$('map').style.height=w*698/596+'px';B.scrollTo(cx*w-B.clientWidth/2,cy*w*698/596-B.clientHeight/2)};
-$('bar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.l){const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);$(b.dataset.l).classList.toggle('off',!on)}else{zoom=Math.min(3,Math.max(.6,zoom*(b.id==='zi'?1.3:1/1.3)));size()}});
+let zoom=1;const size=()=>{const B=$('box'),old=$('map').clientWidth||1,cx=(B.scrollLeft+B.clientWidth/2)/old,h=$('map').clientHeight||1,cy=(B.scrollTop+B.clientHeight/2)/h,w=Math.floor(Math.min(B.offsetWidth,B.offsetHeight*596/698)-1)*zoom;$('map').style.width=w+'px';$('map').style.height=w*698/596+'px';B.scrollTo(cx*w-B.clientWidth/2,cy*w*698/596-B.clientHeight/2)};
+$('bar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.l){const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);$(b.dataset.l).classList.toggle('off',!on)}else if(b.id==='find')document.querySelector('.lists').scrollIntoView();else{zoom=b.id==='zf'?1:Math.min(8,Math.max(1,zoom*(b.id==='zi'?1.4:1/1.4)));size()}});
 size();addEventListener('resize',size);
-{const B=$('box'),k=$('map').clientWidth/596;B.scrollTo(298*k-B.clientWidth/2,(330)*k-B.clientHeight/2)}
+{const B=$('box');let d=null,moved=false; // drag to move with a mouse; touch scrolls by itself
+B.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0){d=[e.clientX,e.clientY,B.scrollLeft,B.scrollTop];moved=false}});
+addEventListener('pointermove',e=>{if(!d)return;const x=e.clientX-d[0],y=e.clientY-d[1];if(Math.hypot(x,y)>5){moved=true;B.classList.add('drag')}if(moved)B.scrollTo(d[2]-x,d[3]-y)});
+addEventListener('pointerup',()=>{d=null;B.classList.remove('drag')});
+B.addEventListener('click',e=>{if(moved){e.stopPropagation();moved=false}},true)}
 show('wp',6);
 }
 </script></body></html>
