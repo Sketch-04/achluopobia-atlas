@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><title>Achluophobia map layout</title>
+<meta name="claude:search" content="Saved top-down layout for the Achluophobia horror game map: a twisting leaf-shaped maze with a large center clearing, Blood Trees, safe rooms and a one-way root spawn.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;--ink:#222;--bg:#fff;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#e8e8e8;--bg:#1a0d10}}
+:root[data-theme="dark"]{--ink:#e8e8e8;--bg:#1a0d10}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:16px}h1{font-size:20px}svg{width:100%;height:auto}
+text{fill:var(--ink);font-size:12px}.th{font-size:14px;font-weight:600}
+</style></head><body><main><h1>Achluophobia map layout</h1>
+<svg id="m4" viewBox="0 0 680 540" role="img" aria-label="Twisting leaf maze with a large center and one-way spawn root"></svg></main>
+<script>
+const W="-104,84,3,26;-148,-41,3,49;-239,-84,3,82;-283,-77,3,25;-136,155,48,3;-134,49,3,45;-132,183,90,3;-235,177,59,3;-122,104,66,3;-255,-123,31,3;-226,20,3,36;-116,-123,64,3;-111,-78,3,41;-270,132,3,111;-189,-40,3,50;-206,-152,3,105;-270,-99,3,51;-274,129,3,111;-293,2,3,56;-112,82,3,45;-143,-84,33,3;-165,140,50,3;-118,5,3,44;-226,183,90,3;-229,98,42,3;-111,-35,3,41;-270,-43,3,56;-138,122,61,3;-89,132,3,111;-189,-144,3,121;-132,26,4,107;-152,55,3,45;-145,-99,90,3;-209,-15,62,3;-89,-65,3,67;-65,-99,67,3;-293,62,3,56".split(';').map(a=>a.split(',').map(Number));
+const R=[[6,10],[4,12],[2,14],[1,15],[0,16],[0,16],[0,16],[0,16],[0,16],[0,16],[0,16],[1,15],[2,14],[4,12],[6,10]];
+const S=22,X=153,Y=30,NS='http://www.w3.org/2000/svg',svg=document.getElementById('m4');
+const inside=(c,r)=>R[r]&&c>=R[r][0]&&c<=R[r][1];
+const key=(a,b)=>[a,b].sort().join('|');
+let s=23;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+const nb=(c,r)=>[[c+1,r],[c-1,r],[c,r+1],[c,r-1]].filter(p=>inside(p[0],p[1]));
+const open=new Set(),studio=new Set(),seen=new Set(['8,14']),st=[[8,14,0,1]];
+while(st.length){const [c,r,dx,dy]=st[st.length-1];const n=nb(c,r).filter(p=>!seen.has(p+''));if(!n.length){st.pop();continue}
+const turn=n.filter(p=>p[0]-c!==dx||p[1]-r!==dy),pool=turn.length&&rnd()<.92?turn:n,p=pool[Math.floor(rnd()*pool.length)];seen.add(p+'');open.add(key(c+','+r,p+''));st.push([p[0],p[1],p[0]-c,p[1]-r])}
+const hit=(x,z,v)=>W.some(([a,b,w,d])=>(v?d>w:w>d)&&Math.abs(x-a)<=w/2+(v?8:1)&&Math.abs(z-b)<=d/2+(v?1:8));
+for(let r=0;r<15;r++)for(let c=0;c<17;c++)if(inside(c,r))for(const [a,b] of nb(c,r)){if(a<c||b<r)continue;const v=a>c,px=v?c+1:c+.5,py=v?r+.5:r+1,k=key(c+','+r,a+','+b);
+if(rnd()<.08)open.add(k);
+if((c+r)%3&&hit(-325+px/17*260,-200+py/15*410,v)){open.delete(k);studio.add(k)}}
+for(const [x,y,w,h] of [[5,4,7,6],[1,4,3,2],[13,4,3,2],[10,11,3,2]])for(let c=x;c<x+w;c++)for(let r=y;r<y+h;r++){if(c<x+w-1){const k=key(c+','+r,(c+1)+','+r);open.add(k);studio.delete(k)}if(r<y+h-1){const k=key(c+','+r,c+','+(r+1));open.add(k);studio.delete(k)}}
+for(;;){const got=new Set(['8,14']),q=['8,14'],edge=[];while(q.length){const k=q.pop(),[c,r]=k.split(',').map(Number);for(const p of nb(c,r)){const n=p+'';if(open.has(key(k,n))&&!got.has(n)){got.add(n);q.push(n)}}}
+for(const k of got){const [c,r]=k.split(',').map(Number);for(const p of nb(c,r))if(!got.has(p+''))edge.push(key(k,p+''))}
+if(!edge.length)break;const free=edge.filter(e=>!studio.has(e)),pool=free.length?free:edge,e=pool[Math.floor(rnd()*pool.length)];open.add(e);studio.delete(e)}
+function el(t,a){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);svg.appendChild(e);return e}
+el('rect',{x:X+6*S,y:Y+18*S,width:5*S,height:3*S,fill:'#EF9F27','fill-opacity':0.3});
+for(const [c,r] of [[2,2],[14,2],[0,9],[16,9],[4,13],[12,13]])el('rect',{x:X+c*S+2,y:Y+r*S+2,width:S-4,height:S-4,fill:'#EF9F27'});
+let d='',g='';
+for(let r=0;r<15;r++)for(let c=0;c<17;c++){if(!inside(c,r))continue;const x=X+c*S,y=Y+r*S,k=c+','+r;
+for(const [a,b,seg] of [[c+1,r,`M${x+S} ${y}v${S}`],[c,r+1,`M${x} ${y+S}h${S}`]]){if(c==8&&r==14&&b==15)continue;
+if(!inside(a,b))d+=seg;else if(!open.has(key(k,a+','+b))){if(studio.has(key(k,a+','+b)))g+=seg;else d+=seg}}
+if(!inside(c-1,r))d+=`M${x} ${y}v${S}`;if(!inside(c,r-1))d+=`M${x} ${y}h${S}`}
+const L=X+8*S,T=Y+15*S,B=Y+18*S;
+d+=`M${L} ${T}V${B}H${X+6*S}V${Y+21*S}H${X+11*S}V${B}H${L+S}V${T}`;
+el('path',{d,fill:'none','stroke-width':3,'stroke-linecap':'square',style:'stroke:var(--ink)'});
+el('path',{d:g,fill:'none',stroke:'#378ADD','stroke-width':4,'stroke-linecap':'square'});
+el('line',{x1:L,y1:T+11,x2:L+S,y2:T+11,stroke:'#1D9E75','stroke-width':5});
+el('circle',{cx:X+8.5*S,cy:Y+7*S,r:40,fill:'#A32D2D'});
+for(const [x,y] of [[2.5,5],[14.5,5],[11.5,12]])el('circle',{cx:X+x*S,cy:Y+y*S,r:11,fill:'#A32D2D'});
+function tx(x,y,t,c,a){const e=el('text',{x,y,class:c||'ts','text-anchor':a||'middle'});e.textContent=t}
+tx(340,20,'Exit','th');
+tx(X+12*S,Y+16.6*S,'One-way gate','ts','start');
+tx(X+12*S,Y+19.7*S,'Safe spawn','th','start');
+el('line',{x1:33,y1:40,x2:47,y2:40,stroke:'#378ADD','stroke-width':4});tx(54,44,'From Studio','ts','start');
+el('circle',{cx:40,cy:66,r:7,fill:'#A32D2D'});tx(54,70,'Blood tree','ts','start');
+el('rect',{x:33,y:85,width:14,height:14,fill:'#EF9F27'});tx(54,97,'Safe room','ts','start');
+</script></body></html>

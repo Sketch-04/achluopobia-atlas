@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Achluophobia field map</title>
+<meta name="claude:search" content="Labelled top-down map of the Achluophobia horror maze as built in Roblox Studio. Shows safe rooms, numbered monster waypoints and her patrol route, orbs, landmarks and dead-end props, with layers to switch on and off and Studio coordinates for anything you tap.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Grenze+Gotisch:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1a0d10;--panel:#2a161a;--ink:#f1e4d6;--soft:#c9b3a6;--safe:#ffb347;--red:#d7263d;--path:#b59cff;--door:#5fd3a8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+h1{font:600 clamp(36px,6vw,52px)/1.05 "Grenze Gotisch",Georgia,serif;margin:0}
+h2{font:600 30px/1.1 "Grenze Gotisch",Georgia,serif;margin:0 0 12px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.w{max-width:1240px;margin:auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{padding:22px 0 12px}header p{margin:6px 0 0;color:var(--soft);max-width:68ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.bar button{padding:0 14px;border-radius:6px;background:var(--panel);color:var(--soft);display:flex;gap:8px;align-items:center;font-weight:700}
+.bar button i{width:12px;height:12px;border-radius:50%;background:var(--c);opacity:.25}
+.bar button[aria-pressed=true]{color:var(--ink);background:#4a232a}.bar button[aria-pressed=true] i{opacity:1}
+.bar span{margin-left:auto;display:flex;gap:8px}
+#box{overflow:auto;height:min(74vh,1000px);background:#10070a;border-radius:8px;overscroll-behavior:contain}
+#map{display:block;margin:auto}
+#map text{font-family:"Alegreya Sans",system-ui,sans-serif;font-weight:800;text-anchor:middle;pointer-events:none}
+#map .hit{cursor:pointer}.halo{paint-order:stroke;stroke:#10070a;stroke-width:2.4px;stroke-linejoin:round}
+#info{position:sticky;bottom:0;background:var(--ink);color:#2a1014;padding:12px 16px;border-radius:8px;margin-top:10px;min-height:76px}
+#info b{font-size:19px}#info span{display:block}
+.off{display:none}
+</style>
+<div class="w"><header><h1>Achluophobia field map</h1>
+<p>Drawn from the live Studio map on December 26. Tap anything for its name and Studio position. Tap a waypoint to see where she walks next.</p></header>
+<div class="bar" id="bar"></div>
+<div id="box"><svg id="map" viewBox="-480 -392 596 698" role="img" aria-label="Top-down map of the maze with safe rooms, waypoints, orbs and landmarks"></svg></div>
+<div id="info" aria-live="polite"></div></div>
+<style>
+.lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:36px 32px;padding:44px 16px 56px}
+.lists button{display:flex;width:100%;gap:12px;align-items:center;text-align:left;padding:6px 8px;border-radius:6px}
+.lists button:hover{background:var(--panel)}.lists em{margin-left:auto;font-style:normal;color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lists svg{width:30px;height:30px;flex:none}.wps{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:6px}
+.wps button{justify-content:center;background:var(--panel);font-weight:800;padding:0}
+.note{color:var(--soft);margin:12px 0 0}
+</style>
+<div class="w lists">
+<section><h2>Safe zones</h2><div id="lsafe"></div></section>
+<section><h2>Landmarks</h2><div id="lland"></div><div style="margin-top:32px"><h2>Her waypoints</h2><div class="wps" id="lwp"></div><p class="note" id="lap"></p></div></section>
+<section><h2>Dead-end props</h2><div id="lprop"></div><p class="note">The Skull Lantern has no fixed place. It appears at a random spot each time someone joins.</p></section>
+
+</div>
+<script>
+{
+const DATA=`AAAAAAAAAAAAAAAAAAACCCCCCCACCCCCCCAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAABEEGFEFEGFEGEEGFAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAABFGFGHFGEFFEHGEFAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAACCCCCDFEHFEHEHFEFEEHFCCCCCCAAAAAAAAAAAA
+AAAAAAAAAAAABFEEGFEGHEEGFFEEHGFGFGGEFEEFAAAAAAAAAAAA
+AAAAAAAAAAAABEHGFGGFEFGFFEHGFEFEHEGHFGFFAAAAAAAAAAAA
+AAAAAAACCCCCDEHEGGGEHGGGHGGFGGHGTGFEHEHFCCCCCCAAAAAA
+AAAAAABQQEGEGHEEGGFGEGEEFFEHEEFEGEHGGHEHEEEQRFAAAAAA
+AAAAAABSRGFGFEHGFEFEHEHGFFGFFGFEFHEFEFEEHGFSRFAAAAAA
+AAAACCDEGEHGGFFEGGHGGHEFFGGHFEHFGGHGHGGHEGEGGHCCCAAA
+AAABEGEHEHEGFFEHEGFEFEHGHEEFFGFGFGGGFEEGHEHEEGEFFAAA
+AAABHGEGGHGGFFGFFEFFFGFEFEFFEFFEHEFEFFGFEGTGHGHGFAAA
+ACCDMMMMMMMMNGGHEGHGGGGGHFGHFGFGGHGHHFEHMMMMMMMMNCCC
+BEEGMMMMMMMMNEEFEFEEFEFEFEGEHSGFEGEFGHGFMMMMMMMMNEGF
+BEFFMMMMMMMMNEHFFGHFGHGHFGFGFEFEHEHGFEFFMMMMMMMMNEFF
+BGHGMMMMMMMMNFEHFEGHGFGFGHGFGHGHGHFEGHGFMMMMMMMMNFGF
+BFEFMMMMMMMMNFGGHHIIIIIIIIIIIIIIIIJGFEGFMMMMMMMMNGEF
+BEHHMMMMMMMMNGEGGFIIIIIIIIIIIIIIIIJFHFEHMMMMMMMMNEHF
+BGFFMMMMMMMMNGGGFHIIIIIIIIIIIIIIIIJGFFGFMMMMMMMMNEFF
+BFGFMOOOMMOOPEEGGFIIIIIIIIIIIIIIIIJEHEFGOOOMMOOONFEH
+BFEHGEHEHFFEFEHEEHIIIIIIIIIIIIIIIIJGFEFEHGFFGHEHFHGF
+BGGGFGFGFFFFFFEHGFIIIIIIIIIIIIIIIIIFFGGGFEFEFFGFFEFF
+BEEFGFFEHFFGFEGFEHIIIIIIIIIIIIIIIIJGFEEHGHFFGFEHGHGF
+BEHGFGFGFFGFGHEFFEIIIIIIIIIIIIIIIIJEHGGFEGFFEHGFEHEH
+BGFEFEHEHHFGEGGHFFIIIIIIIIIIIIIIIIJGEFEFGFFFGFEHEGHF
+BEHGHFFEGGFEHEGFEHIIIIIIIIIIIIIIIIJEHGHFEHFFEHEFGFEF
+BFEFEHFFEGHGFGFFGFIIIIIIIIIIIIIIIIJGFEEFGFFFGFFFGEHF
+BGHGEGFFGGFEFEHFEHIIIIIIIIIIIIIIIIJFFEHFEHFGGHFGFGGH
+BQQEGGFGEFGHGGFGGGKKKKKKIKKKKKKIKKKHFGFFGFFEEGEFEQRF
+BSRFEGHEGFEGEFGEGEGEHGFEHGFEFEFFEFGFFFGFEHFEHEHGFSRF
+BEHEGGHFEHFEHGGHEHEHEEGGGGGHGHEGHGEHFFEHEGFFEEGGGEGF
+BFEHEFFFGFFGFEGGGFFEHGGEFEEGGEHEGGHGHFGFFEHFFGFEFFEF
+BEHEHGFEFGFEFFEFEHFEFEFGFFGFEHFMMMMMMMMNEHFFGFGHFEHF
+BGGHEEHHGGGGHEHGFGFGGHGGHFFGGGHMMMMMMMMNGGHFEHEEFGGH
+AAABEHEEEHEGFGEFGGFEEFEEFFGFEGFMMMMMMMMNEEFFGFEHFAAA
+AAABFEFGGFGFFEHFEFGHGFEHGHEFFEFMMMMMMMMNFGFFEHFEFAAA
+AAABGHGGGFEHFGGHGGGGGHGFEGGHEHFMMMMMMMMNFEFHGFGGHAAA
+AAAAAABFEFEFGGEGEGFEEFEHGGGGHEFMMMMMMMMNEHFEGFAAAAAA
+AAAAAABEHFFGGFFEGFGHGHEFEFEFEHFMMMMMMMMMHFGHEFAAAAAA
+AAAAAABGGHGGHEGHEHEFEFGGHGHEGGHMOOOOOOONGGGGGHAAAAAA
+AAAAAAAAAAAABQREHEHEHGGEGHEFEFEHGFEGEQRFAAAAAAAAAAAA
+AAAAAAAAAAAABSSEFGFEFEFFEFFFFGHEGFFEFSSFAAAAAAAAAAAA
+AAAAAAAAAAAABGGHGGHGGHHGHGGHEFEGGHGHGGGHAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAABEGGGEEGFEHGFEEFAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAABFEFEHGFEHEEHFEFAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAABGHGGGGGEGGGGHGHAAAAAAAAAAAAAAAAAA`.trim().split('\n');
+const ROUTE='25,4 25,3 27,3 27,2 28,2 28,3 29,3 29,2 31,2 31,1 32,1 32,3 35,3 35,5 34,5 34,6 36,6 36,5 37,5 37,3 38,3 38,6 37,6 37,7 39,7 39,6 41,6 41,8 39,8 39,9 37,9 37,10 38,10 38,11 37,11 37,12 38,12 38,14 37,14 37,13 36,13 36,14 35,14 35,13 34,13 34,12 31,12 31,13 30,13 30,14 29,14 29,13 28,13 28,14 27,14 27,13 26,13 26,12 24,12 24,13 25,13 25,14 26,14 26,15 28,15 28,18 30,18 30,19 33,19 33,20 34,20 34,21 35,21 35,22 34,22 34,23 35,23 35,24 34,24 34,25 35,25 35,29 35,25 34,25 34,24 35,24 35,23 36,23 36,24 37,24 37,23 38,23 38,29 37,29 37,30 38,30 38,37 39,37 39,36 40,36 40,35 41,35 41,37 42,37 42,36 44,36 44,35 43,35 43,34 44,34 44,33 43,33 43,32 44,32 44,31 43,31 43,29 44,29 44,28 45,28 45,24 46,24 46,26 47,26 47,29 43,29 43,31 44,31 44,32 43,32 43,33 44,33 44,34 43,34 43,35 44,35 44,36 42,36 42,37 41,37 41,34 40,34 40,33 39,33 39,37 36,37 36,36 33,36 33,35 30,35 30,30 33,30 33,29 32,29 32,28 31,28 31,29 29,29 29,30 24,30 24,34 23,34 23,33 22,33 22,34 21,34 21,35 22,35 22,36 21,36 21,37 22,37 22,38 23,38 23,37 24,37 24,38 25,38 25,37 26,37 26,38 29,38 29,34 28,34 28,35 27,35 27,36 23,36 23,35 26,35 26,33 25,33 26,33 26,34 25,34 25,35 23,35 23,36 27,36 27,33 29,33 29,36 28,36 28,37 27,37 27,38 26,38 26,37 25,37 25,38 24,38 24,37 23,37 23,38 21,38 21,36 22,36 22,35 21,35 21,33 23,33 23,34 24,34 24,30 25,30 25,31 26,31 26,32 27,32 27,31 28,31 28,30 29,30 29,29 30,29 30,27 14,27 14,24 12,24 12,25 13,25 13,26 12,26 12,27 13,27 13,28 16,28 16,29 15,29 15,30 16,30 16,31 15,31 15,33 17,33 17,29 18,29 18,28 14,28 14,29 12,29 12,28 9,28 9,31 8,31 8,30 7,30 7,29 8,29 8,28 7,28 7,27 6,27 6,23 7,23 7,22 6,22 6,21 7,21 7,20 6,20 6,19 7,19 7,18 3,18 3,19 4,19 4,20 5,20 5,23 4,23 4,25 3,25 3,26 2,26 2,25 1,25 1,26 0,26 0,24 1,24 1,23 0,23 0,22 1,22 1,21 2,21 2,22 3,22 3,24 2,24 2,23 3,23 3,22 2,22 2,21 0,21 0,23 1,23 1,24 0,24 0,26 1,26 1,25 2,25 2,26 3,26 3,27 2,27 2,30 1,30 1,31 0,31 0,32 2,32 2,31 3,31 3,30 4,30 4,31 5,31 5,32 4,32 4,33 3,33 3,35 4,35 4,34 5,34 5,35 8,35 8,38 6,38 6,37 7,37 7,36 8,36 8,34 6,34 6,33 5,33 5,34 4,34 4,35 3,35 3,32 5,32 5,31 4,31 4,30 3,30 3,31 2,31 2,32 0,32 0,29 0,31 1,31 1,30 2,30 2,29 3,29 3,28 5,28 5,26 3,26 3,25 4,25 4,23 5,23 5,22 4,22 4,21 3,21 3,20 1,20 1,19 2,19 2,18 1,18 1,17 0,17 0,16 1,16 1,15 1,16 0,16 0,17 1,17 1,18 2,18 2,19 1,19 1,20 3,20 3,21 4,21 4,22 5,22 5,20 4,20 4,19 3,19 3,17 5,17 5,10 7,10 7,9 8,9 8,8 9,8 9,7 8,7 8,6 12,6 12,4 13,4 13,3 16,3 16,4 18,4 18,6 23,6 23,9 22,9 22,8 21,8 21,9 20,9 20,10 21,10 21,11 18,11 18,9 19,9 19,11 21,11 21,10 20,10 20,9 21,9 21,8 22,8 22,9 23,9 23,7 22,7 22,6 18,6 18,5 14,5 14,6 13,6 13,7 12,7 12,8 11,8 11,7 10,7 10,6 8,6 8,7 9,7 9,8 6,8 6,9 5,9 5,11 6,11 6,14 5,14 5,15 6,15 6,16 7,16 7,19 6,19 6,20 7,20 7,21 6,21 6,22 7,22 7,23 6,23 6,24 9,24 9,25 7,25 7,26 9,26 9,27 10,27 10,26 11,26 11,25 10,25 10,24 11,24 11,23 14,23 14,21 12,21 12,19 13,19 13,18 15,18 15,17 13,17 13,16 12,16 12,13 13,13 13,12 14,12 14,14 13,14 13,15 15,15 15,12 16,12 16,13 17,13 17,12 19,12 19,13 20,13 20,12 21,12 21,13 22,13 22,12 23,12 23,13 23,12 22,12 22,13 21,13 21,12 20,12 20,13 19,13 19,12 17,12 17,13 16,13 16,12 15,12 15,15 13,15 13,14 14,14 14,12 12,12 12,16 13,16 13,17 15,17 15,18 16,18 16,19 15,19 15,20 16,20 16,21 15,21 15,24 16,24 16,22 19,22 19,24 22,24 22,19 23,19 23,18 26,18 26,14 25,14 25,13 24,13 24,12 27,12 27,10 28,10 28,11 29,11 29,12 30,12 30,13 31,13 31,12 33,12 33,13 32,13 32,14 32,13 33,13 33,12 34,12 34,13 35,13 35,14 36,14 36,13 37,13 37,14 38,14 38,15 36,15 36,18 37,18 37,20 39,20 39,21 40,21 40,20 41,20 41,30 40,30 40,31 39,31 39,32 40,32 39,32 39,28 40,28 40,27 39,27 39,26 40,26 40,25 39,25 39,24 40,24 40,23 39,23 39,22 41,22 41,20 40,20 40,21 39,21 39,20 36,20 36,15 38,15 38,16 37,16 37,17 38,17 38,18 42,18 42,20 43,20 43,21 44,21 44,22 43,22 43,23 44,23 44,24 43,24 43,25 44,25 44,26 42,26 42,18 40,18 40,17 39,17 39,12 40,12 40,11 42,11 42,12 44,12 44,13 42,13 42,14 42,13 44,13 44,12 47,12 47,21 48,21 48,20 49,20 49,21 50,21 50,22 49,22 49,23 47,23 47,24 48,24 48,25 49,25 49,24 50,24 50,26 48,26 48,24 47,24 47,23 49,23 49,22 50,22 50,19 49,19 49,18 50,18 50,15 48,15 48,12 50,12 50,15 49,15 49,16 48,16 48,17 49,17 49,19 50,19 50,21 49,21 49,20 48,20 48,21 47,21 47,18 45,18 45,14 46,14 46,11 39,11 39,10 40,10 40,9 41,9 41,7 40,7 40,6 39,6 39,7 38,7 38,8 36,8 36,7 35,7 35,8 34,8 34,7 33,7 33,8 31,8 31,7 30,7 30,9 31,9 31,10 30,10 30,11 32,11 32,10 33,10 33,11 34,11 34,10 35,10 35,9 34,9 35,9 35,10 34,10 34,11 33,11 33,10 32,10 32,11 30,11 30,10 31,10 31,9 30,9 30,6 33,6 33,5 32,5 32,4 34,4 34,3 32,3 32,0 27,0 27,3 25,3'.split(' ').map(p=>p.split(',').map(Number));
+const LEN=13178,P=11,OX=-462.5,OZ=-300;
+const $=i=>document.getElementById(i),X=c=>OX+(c+.5)*P,Z=r=>OZ+(r+.5)*P;
+const cell=(c,r)=>{const v=(DATA[r+1]||'').charCodeAt(c+1)-65;return v>=0?[v>>2,v&1,v&2]:[0,0,0]};
+const WP='-182,-250.5 -61,-239.5 -72,24.5 38,-30.5 -94,90.5 -182,68.5 -182,35.5 -292,68.5 -435,-30.5 -391,123.5 -457,24.5 -446,-129.5 -259,-195.5 -314,-228.5 -391,-140.5 -391,-30.5 -204,-151.5 -325,-151.5 -248,-30.5 -105,-140.5 -17,57.5 16,-19.5 5,-140.5 93,-19.5 71,-162.5 -83,-195.5'.split(' ').map(p=>p.split(',').map(Number));
+const ORBS='-82,58 -55,90 -67,107 -108,109 -107,62 -414,-132 -389,-165 -348,-150 -363,-116 -392,-113 33,-117 -1,-109 -9,-137 4,-162 48,-147 -134,-95 -138,-38 -157,-18 -222,-19 -246,-65 -227,-94 -178,-113 -339,124 -193,-226 -182,61 -196,-141 -391,105 -259,-196 -102,-196 -292,80 46,-86 -6,50 -226,154 -435,-31 -215,-284 -336,36 -72,-251 -215,124 38,91 -314,-163'.split(' ').map(p=>p.split(',').map(Number));
+// x, z, size, doors [x,z,vertical]
+const SAFE=[[-385.5,-223,22,[[-374.5,-228.5,1],[-380,-212,0]]],[10.5,-223,22,[[-.5,-228.5,1],[16,-212,0]]],[-451.5,8,22,[[-440.5,2.5,1],[-446,19,0]]],[76.5,8,22,[[65.5,2.5,1],[82,19,0]]],[-319.5,140,22,[[-325,129,0],[-308.5,145.5,1]]],[-55.5,140,22,[[-66.5,134.5,1],[-44.5,145.5,1]]],[-149,-162.5,11,[[-143.5,-162.5,1]]],[-6,-184.5,11,[[-11.5,-184.5,1]]],[-116,-239.5,11,[[-121.5,-239.5,1]]]];
+const LAND=[['Great Tree',-182,-63.5,'The giant tree in the centre clearing, ringed by ruins. The only open-ceiling area.'],['Blood Pond',-380,-135,'West blood tree, standing in a ring of pond stones.'],['Graveyard',16,-135,'East blood tree, surrounded by gravestones.'],['Stone Shrine',-83,85,'South blood tree, inside a circle of standing stones and braziers.'],['Cabin',-182,277.5,'Where players spawn. A safe zone, with the hall in front of it.'],['One-way gate',-182,217,'The way from the cabin hall into the maze. She cannot pass it.'],['Exit door',-182,-300,'Opens when the last orb is collected.'],['Escape path',-182,-340,'The run beyond the exit door.']];
+const K={cage:['Hanging cage','M-3-4H3V4H-3ZM-1-4V4M1-4V4'],well:['Well','M4 0A4 4 0 1 1-4 0A4 4 0 1 1 4 0M1.8 0A1.8 1.8 0 1 1-1.8 0A1.8 1.8 0 1 1 1.8 0'],watch:['Watcher tree','M-2.5 4L-2-1L-4-4M2.5 4L2-1L4-4M-2-1L0-4L2-1M-.9 1V1.4M.9 1V1.4'],doll:['Straw doll','M0-1V4M-3 1H3M1.5-2.5A1.5 1.5 0 1 1-1.5-2.5A1.5 1.5 0 1 1 1.5-2.5'],chair:['Lone chair','M-2.5-4V4M-2.5 0H2.5V4'],lamp:['Old lantern','M-2-1.5H2V4H-2ZM-1.5-1.5C-1.5-5 1.5-5 1.5-1.5M0 .5V2.5'],gate:['Shrine gate','M-4.3-3.5H4.3M-3-1H3M-2.5-3.5V4M2.5-3.5V4'],crib:['Empty crib','M-4-3V4M4-3V4M-4-1H4M-4 2.5H4M-1.3-1V2.5M1.3-1V2.5']};
+const PROPS={cage:'21_2 13_8 12_41 35_11 33_14 16_17 48_19 47_25 5_29 8_33',well:'12_3 32_9 21_41 0_15 0_18 44_20 34_26 5_30 42_35',watch:'13_5 47_9 35_12 16_15 5_19 38_21 50_27 34_30 6_36',doll:'31_39 10_8 44_10 31_14 12_17 46_19 5_24 36_28 25_32',chair:'24_6 4_10 19_14 34_16 39_19 8_23 20_28 41_31 11_38',lamp:'44_6 8_10 21_14 35_16 40_19 9_23 24_28 6_32 39_38',gate:'32_7 24_14 2_17 44_19 50_23 33_28 16_32 24_39',crib:'3_10 2_13 2_16 9_19 48_22 19_28 29_31 40_37'};
+// split the route into one leg per waypoint
+const cells=[];ROUTE.forEach((a,i)=>{const b=ROUTE[(i+1)%ROUTE.length],n=Math.max(Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]));for(let k=0;k<n;k++)cells.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])});
+const legs=[];let at=0;
+WP.forEach((w,i)=>{const n=WP[(i+1)%WP.length],gc=Math.round((n[0]-OX)/P-.5),gr=Math.round((n[1]-OZ)/P-.5),leg=[cells[at%cells.length]];let k=at;do{k++;leg.push(cells[k%cells.length])}while(k-at<cells.length&&!(cells[k%cells.length][0]===gc&&cells[k%cells.length][1]===gr));at=k;legs.push(leg)});
+const line=l=>'M'+l.map(([c,r])=>X(c)+' '+Z(r)).join('L');
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+let s='',floor={1:'',2:'',3:''},wall='';
+for(let r=-1;r<45;r++)for(let c=-1;c<51;c++){const [k,a,b]=cell(c,r),x=OX+c*P,z=OZ+r*P;
+ if(k&&k<4)floor[k]+=`M${x} ${z}h11v11h-11z`;
+ if(a)wall+=`M${x+P} ${z}v11`;if(b)wall+=`M${x} ${z+P}h11`}
+s+=`<defs><pattern id="stud" width="5.5" height="5.5" patternUnits="userSpaceOnUse" x="-462.5" y="-300"><circle cx="2.75" cy="2.75" r="1.25" fill="#000" opacity=".22"/></pattern></defs>`;
+s+=`<path d="${floor[1]}" fill="#4b3032"/><path d="${floor[2]}" fill="#6b3a3a"/><path d="${floor[3]}" fill="#64282f"/><path d="${floor[1]+floor[2]+floor[3]}" fill="url(#stud)"/>`;
+s+=`<path d="M-187.5-379h11v79h-11z" fill="#2f4a40"/><path d="M-187.5 195h11v22h-11z" fill="#4b3032"/><path d="M-187.5 217h11v44h-11zM-209.5 261h55v33h-55z" fill="#a8631f"/>`;
+SAFE.forEach(([x,z,w])=>s+=`<rect x="${x-w/2}" y="${z-w/2}" width="${w}" height="${w}" fill="#a8631f"/>`);
+const tree=(x,z,R,n)=>{let t=`<g>`;const cs=['#8f1626','#b01c30','#d7263d'];for(let i=0;i<n;i++){const a=rnd()*6.283,d=R*Math.sqrt(rnd()),q=5+rnd()*5;t+=`<rect x="${(x+Math.cos(a)*d*1.15-q/2).toFixed(1)}" y="${(z+Math.sin(a)*d*.9-q/2).toFixed(1)}" width="${q.toFixed(1)}" height="${q.toFixed(1)}" fill="${cs[i%3]}"/>`}return t+'</g>'};
+s+=tree(-182,-63.5,33,130)+[[-380,-135],[16,-135],[-83,85]].map(p=>tree(...p,16,45)).join('');
+s+=`<path d="${wall}M-187.5 195V261H-209.5V294H-154.5V261H-176.5V195M-187.5-300V-379M-176.5-300V-379" fill="none" stroke="#d9c3ae" stroke-width="1.7" stroke-linecap="square"/>`;
+s+=`<g id="route"><path d="${line(cells.concat([cells[0]]))}" fill="none" stroke="var(--path)" stroke-width="1.5" stroke-opacity=".6" stroke-linejoin="round"/></g><path id="leg" fill="none" stroke="#e3d8ff" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>`;
+SAFE.forEach(([x,z,w,d],i)=>{d.forEach(([a,b,v])=>s+=`<path d="M${v?`${a} ${b-4}v8`:`${a-4} ${b}h8`}" stroke="var(--safe)" stroke-width="3"/>`);s+=`<text x="${x}" y="${z+(w>12?3.6:2.6)}" font-size="${w>12?11:7.5}" fill="#fff1d6">S${i+1}</text><rect class="hit" data-t="safe" data-i="${i}" x="${x-w/2}" y="${z-w/2}" width="${w}" height="${w}" fill="transparent"/>`});
+s+=`<path d="M-186.5 217h9M-186.5-300h9" stroke="var(--door)" stroke-width="3.5"/>`;
+s+='<g id="prop">';const list=[];for(const k in PROPS)PROPS[k].split(' ').forEach(q=>{const [c,r]=q.split('_').map(Number),i=list.push([k,X(c),Z(r)])-1;s+=`<g class="hit" data-t="prop" data-k="${k}" data-i="${i}" transform="translate(${X(c)} ${Z(r)}) scale(.82)"><rect x="-6" y="-6" width="12" height="12" fill="transparent"/><path d="${K[k][1]}" fill="none" stroke="#e8d6c3" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g>`});s+='</g>';
+s+='<g id="orb">';ORBS.forEach(([x,z],i)=>{const near=WP.find(w=>Math.hypot(w[0]-x,w[1]-z)<9);const a=near?near[0]+6.5:x,b=near?near[1]-6.5:z;s+=`<circle class="hit" data-t="orb" data-i="${i}" cx="${a}" cy="${b}" r="2.9" fill="#ff5a5f" stroke="#fff" stroke-width=".9"/>`});s+='</g>';
+s+='<g id="wp">';WP.forEach(([x,z],i)=>s+=`<g class="hit" data-t="wp" data-i="${i}"><circle cx="${x}" cy="${z}" r="6.6" fill="${i===6?'var(--path)':'#efe6ff'}" stroke="#2a1650" stroke-width="1.4"/><text x="${x}" y="${z+3}" font-size="8.6" fill="#1d0f38">${i+1}</text></g>`);s+='</g>';
+s+='<g id="land">';[[-182,-58,'Great Tree',13,0],[-380,-117,'Blood Pond',10,1],[16,-115,'Graveyard',10,2],[-83,75,'Stone Shrine',10,3],[-182,281,'Cabin',12,4],[-145,226,'One-way gate',9,5],[-151,-303,'Exit door',9,6],[-141,-338,'Escape path',9,7]].forEach(([x,z,t,f,i])=>s+=`<text class="halo" x="${x}" y="${z}" font-size="${f}" fill="#fff">${t}</text><rect class="hit" data-t="land" data-i="${i}" x="${x-t.length*f*.25}" y="${z-f}" width="${t.length*f*.5}" height="${f*1.3}" fill="transparent"/>`);s+='</g><circle id="ring" r="11" fill="none" stroke="#fff" stroke-width="2.2" class="off"/>';
+$('map').innerHTML=s;
+const near=(x,z)=>LAND.slice(0,4).map(l=>[Math.hypot(l[1]-x,l[2]-z),l[0]]).sort((a,b)=>a[0]-b[0])[0][1];
+const pos=(x,z)=>`Studio X ${x}, Z ${z}`;
+const show=(t,i,scroll)=>{let n,d,x,z;$('leg').setAttribute('d','');
+ if(t==='safe'){[x,z]=SAFE[i];n='Safe room '+(i+1);d=`${SAFE[i][3].length>1?'Two doorways':'One doorway'}, shown in orange. Nearest big landmark: ${near(x,z)}.`}
+ if(t==='wp'){[x,z]=WP[i];const m=(legs[i].length-1)*P;n='Waypoint '+(i+1)+(i===6?', where she starts':'');d=`Next is ${(i+1)%WP.length+1}: ${m} studs, about ${Math.round(m/9)} seconds at patrol speed 9.`;$('leg').setAttribute('d',line(legs[i]))}
+ if(t==='orb'){[x,z]=ORBS[i];n='Orb '+(i+1);d=`Nearest big landmark: ${near(x,z)}.`}
+ if(t==='prop'){let k;[k,x,z]=list[i];n=K[k][0];d=`Marks a dead end. Nearest big landmark: ${near(x,z)}.`}
+ if(t==='land'){let l=LAND[i];[n,x,z,d]=l}
+ const b=document.createElement('b');b.textContent=n;const e=document.createElement('span');e.textContent=d+' '+pos(x,z)+'.';$('info').replaceChildren(b,e);
+ const g=$('ring');g.classList.remove('off');g.setAttribute('cx',x);g.setAttribute('cy',z);g.setAttribute('r',t==='safe'?SAFE[i][2]*.78:t==='land'&&i<4?26:10);
+ if(scroll){const B=$('box'),k=$('map').clientWidth/596;B.scrollTo((x+480)*k-B.clientWidth/2,(z+392)*k-B.clientHeight/2);if(B.getBoundingClientRect().top<-80||B.getBoundingClientRect().top>200)B.scrollIntoView({block:'start'})}};
+$('map').addEventListener('click',e=>{const h=e.target.closest('.hit');if(h)show(h.dataset.t,+h.dataset.i)});
+document.querySelector('.lists').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)show(b.dataset.t,+b.dataset.i,1)});
+const row=(t,i,n,x,z,ic)=>`<button data-t="${t}" data-i="${i}">${ic||''}${n}<em>${x}, ${z}</em></button>`;
+$('lsafe').innerHTML=SAFE.map((q,i)=>row('safe',i,'Safe room '+(i+1),q[0],q[1])).join('')+row('land',4,'Cabin and hall',-182,277.5);
+$('lland').innerHTML=LAND.map((l,i)=>i===4?'':row('land',i,l[0],l[1],l[2])).join('');
+$('lprop').innerHTML=Object.keys(K).map(k=>`<button data-next="${k}"><svg viewBox="-6 -6 12 12"><path d="${K[k][1]}" fill="none" stroke="#f1e4d6" stroke-width="1.1" stroke-linecap="round"/></svg>${K[k][0]}<em>${PROPS[k].split(' ').length} on map</em></button>`).join('');
+const cyc={};$('lprop').addEventListener('click',e=>{const b=e.target.closest('[data-next]');if(!b)return;const k=b.dataset.next,ids=list.map((p,i)=>p[0]===k?i:-1).filter(i=>i>=0);cyc[k]=((cyc[k]??-1)+1)%ids.length;show('prop',ids[cyc[k]],1)});
+$('lwp').innerHTML=WP.map((w,i)=>`<button data-t="wp" data-i="${i}" aria-label="Waypoint ${i+1}">${i+1}</button>`).join('');
+$('lap').textContent=`One full lap is ${LEN.toLocaleString('en-US')} studs, about ${Math.round(LEN/9/60)} minutes at patrol speed 9.`;
+const layers=[['wp','Waypoints','#efe6ff',1],['route','Full route','var(--path)',0],['orb','Orbs','#ff5a5f',1],['prop','Dead-end props','#e8d6c3',1],['land','Names','#fff',1]];
+$('bar').innerHTML=layers.map(([i,n,c,on])=>`<button id="b-${i}" data-l="${i}" aria-pressed="${!!on}" style="--c:${c}"><i></i>${n}</button>`).join('')+'<span><button id="zo" aria-label="Zoom out">−</button><button id="zi" aria-label="Zoom in">+</button></span>';
+layers.forEach(([i,,,on])=>$(i).classList.toggle('off',!on));
+let zoom=1;const size=()=>{const B=$('box'),old=$('map').clientWidth||1,cx=(B.scrollLeft+B.clientWidth/2)/old,h=$('map').clientHeight||1,cy=(B.scrollTop+B.clientHeight/2)/h,w=Math.max(Math.min(B.clientWidth,B.clientHeight*596/698),820)*zoom;$('map').style.width=w+'px';$('map').style.height=w*698/596+'px';B.scrollTo(cx*w-B.clientWidth/2,cy*w*698/596-B.clientHeight/2)};
+$('bar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.l){const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);$(b.dataset.l).classList.toggle('off',!on)}else{zoom=Math.min(3,Math.max(.6,zoom*(b.id==='zi'?1.3:1/1.3)));size()}});
+size();addEventListener('resize',size);
+{const B=$('box'),k=$('map').clientWidth/596;B.scrollTo(298*k-B.clientWidth/2,(330)*k-B.clientHeight/2)}
+show('wp',6);
+}
+</script></body></html>
